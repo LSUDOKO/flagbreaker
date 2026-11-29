@@ -9,7 +9,7 @@ Recorded on **29 November 2026** on a Linux laptop (Arch, kernel 7.3.6, Docker, 
 | Check | Command | Result |
 |---|---|---|
 | Unit and controller tests, race detector | `go test -race -count=1 ./...` | all packages `ok` |
-| Test functions | `grep -rh '^func Test' --include='*_test.go' . \| wc -l` | 172 |
+| Test functions | `grep -rh '^func Test' --include='*_test.go' . \| wc -l` | 174 |
 | Vet | `go vet ./...` | clean |
 | Formatting | `gofmt -l .` | no files |
 | Shell scripts | `shellcheck hack/*.sh hack/demo/*.sh` | clean |

@@ -26,6 +26,7 @@ Please don't open a public issue. Use GitHub's private vulnerability reporting o
 | Anything → act mode | A misconfiguration starts switching flags off | Watch is the default. It acts only when something says `act` and nothing says `watch`; when Flagsmith's settings can't be read, it watches. `flagbreaker_enabled` off pauses it | [`settings.go`](internal/settings/settings.go) |
 | Network → webhook receiver (`:8082/webhooks/flagsmith`) | Forged or oversized `FLAG_UPDATED` events | POST only; body capped at 1 MiB; HMAC-SHA256 of the body checked against `X-Flagsmith-Signature` with `hmac.Equal` (constant time); without a secret the receiver doesn't start | [`webhook.go`](internal/changes/webhook.go), [`webhook_test.go`](internal/changes/webhook_test.go) |
 | Flagbreaker → pods' metrics ports | A hostile or broken pod stalls the controller or exhausts its memory | Only pods of the guarded workload are read; 2 s per-pod and 3 s overall timeouts; body capped at 8 MiB and lines at 1 MiB | [`requests.go`](internal/requests/requests.go) |
+| Network → dashboard (`:8083`, off by default) | Anyone who reaches the port reads every guard's flag, workload, status and timeline (who changed which flag) | Off unless `dashboard.enabled`; GET only; reads the controller's cache and changes nothing; `spec.environmentKey` is left out; strict CSP, `nosniff`, `frame-ancestors 'none'`. No authentication, so expose it only through `kubectl port-forward`, never a Service or Ingress | [`dashboard.go`](internal/dashboard/dashboard.go), [`dashboard_test.go`](internal/dashboard/dashboard_test.go) |
 | Flagsmith → Flagbreaker | Huge responses | Responses capped at 32 MiB | [`client.go`](internal/flagsmith/client.go) |
 | Logs and status | Secrets leak into logs, Events or `status` | The API key is sent only as the `Authorization` header; the Feature Health path is replaced by `/api/v1/feature-health/<redacted>` in every error | [`client.go`](internal/flagsmith/client.go) `redact` |
 | Container | Escape or tampering | Distroless static image, user 65532, `runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, all capabilities dropped, seccomp `RuntimeDefault`, `-trimpath` build | [`Dockerfile`](Dockerfile), [`deployment.yaml`](charts/flagbreaker/templates/deployment.yaml) |
@@ -60,6 +61,7 @@ No exploitable issue was found in this review. Points worth knowing:
 
 - One organisation API key can change any flag in the organisation; Flagsmith doesn't offer a narrower key for this. The namespace fence limits who can steer it, not what the key can do.
 - An outage outside the workload that starts within a change's `window` can be blamed on the change. Watch mode and the minute-before check limit this.
+- The dashboard has no authentication. With `dashboard.enabled`, anyone who can reach the pod's port 8083 sees every guard's timeline.
 - `govulncheck`, `gosec` and an image scan have not been run (see above).
 
 ## Recommended next steps

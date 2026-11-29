@@ -39,6 +39,7 @@ flowchart TB
 | [`internal/flagsmith`](internal/flagsmith/client.go) | The Admin API and Feature Health client |
 | [`internal/controller`](internal/controller/flagguard_controller.go) | Glues it together: reads, calls `Decide`, acts, writes status, Events and metrics |
 | [`internal/metrics`](internal/metrics/metrics.go) | Prometheus collectors |
+| [`internal/dashboard`](internal/dashboard/dashboard.go) | Optional read-only web page and `/api/guards` JSON of every FlagGuard, from the controller's cache |
 
 ## One check
 

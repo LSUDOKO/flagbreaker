@@ -31,7 +31,7 @@ When a workload breaks right after a flag is switched on or given a new remote c
 | **Recovery verified** on the pods (and on the requests), not assumed from a 200 | Pod, ReplicaSet and request-counter assessment in [`internal/workload`](internal/workload/assess.go) and [`internal/requests`](internal/requests/requests.go) | The `Verified recovery` line in every timeline below |
 | Catches **failing requests while every pod stays up** | Reads each pod's Prometheus counter directly, with no Prometheus server | `bash hack/demo/break.sh new_payments` |
 | A bad **remote config value is put back**, the flag stays on | One versioned change through Flagsmith's `__future__` API | `bash hack/demo/break.sh checkout_config` |
-| **172** Go test functions, race detector on | Whole incidents run through `Reconcile` against a fake Flagsmith | `go test -race ./...` |
+| **174** Go test functions, race detector on | Whole incidents run through `Reconcile` against a fake Flagsmith | `go test -race ./...` |
 | **5** end-to-end scenarios on a fresh kind cluster with self-hosted Flagsmith, on every push | [`ci.yml`](.github/workflows/ci.yml) | [CI runs](https://github.com/Pradyuman-aviator/flagbreaker/actions/workflows/ci.yml), or `bash hack/demo/e2e-all.sh` |
 
 ## Contents
@@ -245,6 +245,7 @@ You need Docker (with about 3 GB of memory free), bash, curl and jq. On Windows,
 git clone https://github.com/Pradyuman-aviator/flagbreaker && cd flagbreaker
 bash hack/demo/up.sh        # kind + self-hosted Flagsmith + Flagbreaker + a demo shop; ~8 min the first time
 bash hack/demo/watch.sh     # in a second terminal: flags, pods, guards and Feature Health, live
+bash hack/demo/dashboard.sh # or in the browser: every guard at http://localhost:8091
 bash hack/demo/break.sh     # switch new_pricing on, the way a person would
 bash hack/demo/break.sh checkout_config   # give checkout_config a value the shop can't parse
 bash hack/demo/break.sh new_payments      # payments fail; every pod stays up
@@ -261,6 +262,7 @@ Open three things side by side: the Flagsmith dashboard at http://localhost:8080
 | `hack/demo/up.sh` | Brings up everything. Safe to re-run. |
 | `hack/demo/watch.sh` | Live terminal view: what Flagsmith serves, the shop, the pods, each guard's phase and last step, and Feature Health. |
 | `hack/demo/break.sh [flag] [on\|off]` | Switches a flag the way a person would, with the admin's token, so Flagsmith records who did it. `break.sh checkout_config good` puts the good value back. |
+| `hack/demo/dashboard.sh` | Opens Flagbreaker's read-only web dashboard at http://localhost:8091: every guard, whether its flag is on, its phase, request readings and timeline, refreshed every 2 s. |
 | `hack/demo/alert.sh fire\|resolve` | Sends a Grafana / Alertmanager alert for `express_checkout` to Flagsmith. |
 | `hack/demo/restore.sh` | Asks Flagbreaker to put the flag back as it was. |
 | `hack/demo/e2e-all.sh` | Every scenario, checked end to end: act mode with a restore, watch mode set from Flagsmith, a Grafana alert, a bad remote config value put back, and failing requests while every pod stays up. About 4 minutes (3 min 46 s on a laptop). |
@@ -302,6 +304,25 @@ kubectl annotate deployment checkout -n shop \
   flagbreaker.dev/environment-key=<client-side environment key>
 ```
 
+### The dashboard
+
+Flagbreaker can serve a read-only web page of every guard (off by default, no login, so reach it through a port-forward):
+
+```sh
+helm upgrade flagbreaker ... --set dashboard.enabled=true
+kubectl port-forward -n flagbreaker-system deploy/flagbreaker 8091:8083   # http://localhost:8091
+```
+
+![Flagbreaker's dashboard on the demo cluster](site/dashboard.png)
+
+The dashboard is on `main` and not in release 0.2.0.
+
+### With the Flagsmith CLI and Experimentation
+
+Flagbreaker reacts to any change Flagsmith records, wherever it comes from: the dashboard, the API, or the [Flagsmith CLI](https://docs.flagsmith.com/). Switching a flag on with the CLI against the demo (`flagsmith flag enable new_pricing --api-url http://localhost:8000`, per the CLI docs) is the same incident as `break.sh`. We haven't run the CLI against the demo ourselves; `break.sh` is the tested path.
+
+Flagsmith's Experimentation runs A/B tests on multivariate flags through experiment segments. Flagbreaker never changes an experiment: when a switch-off includes an experiment's override, Flagsmith refuses it, so Flagbreaker switches off the environment default and every other override one by one and records `SegmentsLeftOn` naming what still serves the flag ([`flagguard_controller.go`](internal/controller/flagguard_controller.go)). Stop the experiment in Flagsmith to switch it off.
+
 The `FlagGuard` resource, request checking, upgrades, webhooks and every setting are in [docs/guide.md](docs/guide.md) and [DEPLOYMENT.md](DEPLOYMENT.md); after a trip, follow [docs/runbook.md](docs/runbook.md).
 
 ## Why not Argo Rollouts, Flagger or an alert rule?
@@ -331,7 +352,7 @@ The threat model, review method, findings and remaining risks are in [SECURITY.m
 
 | Check | Result on 29 November 2026 | Command |
 |---|---|---|
-| Unit and controller tests, race detector | 172 test functions, all packages pass | `go test -race ./...` |
+| Unit and controller tests, race detector | 174 test functions, all packages pass | `go test -race ./...` |
 | Statement coverage | breaker 95.8%, requests 97.9%, controller 83.5%, changes 83.3%, workload 79.5%, flagsmith 77.7%, settings 63.4% | `go test -cover ./...` |
 | `go vet`, `gofmt`, `shellcheck`, `helm lint` | clean | see [TESTING.md](TESTING.md) |
 | End to end on kind with self-hosted Flagsmith | 5 of 5 scenarios pass, locally and in CI (one earlier local run failed once in `e2e-watch`; see [TESTING.md](TESTING.md)) | `bash hack/demo/e2e-all.sh` |

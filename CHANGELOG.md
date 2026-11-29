@@ -5,6 +5,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/);
 ## Unreleased
 
 ### Added
+- **Read-only web dashboard.** `--dashboard-bind-address` (chart `dashboard.enabled`, off by default) serves every guard: whether Flagsmith serves its flag on, its phase and mode, request readings and timeline, refreshed every 2 s. Demo: `hack/demo/dashboard.sh`.
+- Project site redesigned, with a dashboard section.
 - **Trip on failing requests while every pod stays up.** `spec.requests` reads the workload's own Prometheus request counter from each pod (no Prometheus server) and trips when more than `maxErrorPercent` of requests fail with 5xx after a flag change. Recovery then also waits for requests to stop failing. Annotations `flagbreaker.dev/requests-port`, `requests-path`, `requests-metric`, `requests-status-label`.
 - `flagbreaker_policy` can set `maxErrorPercent` per flag.
 - `RequestsRead` condition and `status.requests`.

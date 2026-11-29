@@ -112,6 +112,15 @@ Read with the Flagsmith Go SDK from the environment given by `--settings-environ
 
 Bodies are read up to 1 MiB. Without `FLAGSMITH_WEBHOOK_SECRET` the receiver doesn't start; changes are still found by polling.
 
+## Dashboard
+
+Off unless `--dashboard-bind-address` is set (chart: `dashboard.enabled`, `dashboard.port` 8083). GET only; other methods get `405`. No authentication: reach it through `kubectl port-forward`.
+
+| Path | Returns |
+|---|---|
+| `GET /` | The page, with a Content-Security-Policy that allows only same-origin requests and Google Fonts |
+| `GET /api/guards` | JSON array, sorted by namespace and name: `namespace`, `name`, `flag`, `workload`, `requests` (whether `spec.requests` is set) and the whole `status`. `spec.environmentKey` is left out. `500` if FlagGuards can't be listed |
+
 ## Metrics
 
 Served on `--metrics-bind-address` (`:8080`) at `/metrics`.
@@ -143,6 +152,7 @@ Health probes: `/healthz` and `/readyz` on `--health-probe-bind-address` (`:8081
 | `--require-namespace-opt-in` | `true` | The namespace fence |
 | `--sync-period` | `5s` | How often each guard is checked |
 | `--webhook-bind-address` | `:8082` | |
+| `--dashboard-bind-address` | empty | The read-only dashboard, such as `:8083`; empty turns it off |
 | `--metrics-bind-address` | `:8080` | |
 | `--health-probe-bind-address` | `:8081` | |
 | `--leader-elect` | `true` | |

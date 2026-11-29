@@ -62,6 +62,7 @@ All chart values are commented in [`charts/flagbreaker/values.yaml`](charts/flag
 | `syncPeriod` | `5s` | |
 | `annotations.enabled` | `true` | Guards from workload annotations |
 | `webhook.enabled`, `webhook.port` | `true`, `8082` | The receiver starts only with a secret |
+| `dashboard.enabled`, `dashboard.port` | `false`, `8083` | Read-only web dashboard, no login; reach it with `kubectl port-forward -n <namespace> deploy/<release> 8091:8083` |
 | `workloadLinkTemplate` | empty | Link to the workload in every Feature Health event |
 | `replicaCount` | `1` | Keep 1; leader election makes extra replicas standbys |
 | `resources` | 10m CPU, 64Mi request, 256Mi limit | |
